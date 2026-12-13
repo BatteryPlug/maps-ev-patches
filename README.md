@@ -31,9 +31,15 @@ Other Maps versions are **not** supported: the fingerprints target 26.44.06 only
 2. Download the original **Google Maps 26.44.06.1006895251 universal** APK from a trusted mirror and check that it is signed by Google.
 3. In Morphe: **Settings → Sources → Add source**, then paste:
    `https://raw.githubusercontent.com/BatteryPlug/maps-ev-patches/main/patches-bundle.json`
-4. Select the Maps APK, enable the **Maps EV** patches and fill the required **token** option: a random string of at least 16 characters (letters, digits, `-` `_` `.`). There is no default by design; keep it private.
+4. Select the Maps APK and enable the **Maps EV** patches. Required:
+   - **Avenger EV battery bridge** — fill the **mandatory `token` option**: a random string of **at least 16 characters** (letters, digits, `-` `_` `.`). There is no default by design; keep it private.
+   - **Change package name**
+   - **Add microG-RE support**
+   - **Bypass Play Services checks**
+
+   For use in a car, **"Always two-wheeler on Android Auto" must stay OFF** (it is off by default): when on, Android Auto routes as a two-wheeler.
 5. Patch, install, log in through MicroG.
-6. Open Maps. Set the battery from the directions screen: three-dot menu → **Auto elettrica**, or long-press the Maps EV icon → **Batteria e ricariche**. There you also pick the charging network and the trip planner. On Android Auto, tap the battery row of the route card.
+6. Open Maps. Set the battery from the directions screen: three-dot menu → **Auto elettrica**, or long-press the Maps EV icon → **Batteria e ricariche**. There you also pick the charging network and the trip planner. On Android Auto, tap the battery row of the route card. The dialog is in Italian ("Auto elettrica", "Batteria attuale").
 
 ## Limitations
 
@@ -48,6 +54,26 @@ Other Maps versions are **not** supported: the fingerprints target 26.44.06 only
 An optional companion app can send the battery level with an **explicit** broadcast `it.jeep.avenger.EV_STATE`
 to the patched package, with extras `token` (the value set at patch time), `soc_pct` or `battery_wh`,
 `timestamp_ms` and `source` (`obd`, `server` or `manual`). Broadcasts without the right package and token are ignored.
+
+Manual test from a computer (20 % of 51 kWh):
+
+```bash
+adb shell am broadcast -a it.jeep.avenger.EV_STATE -p <package> \
+  --es token <token> --ei battery_wh 10200 --ef soc_pct 20 --es source manual
+```
+
+## Tested
+
+Tested on 13/12/2026 on a Honor phone, Android 17, microG-RE 7.6.0: stock Google Maps 26.44.06.1006895251
+universal `nodpi` (Google-signed) patched with Maps EV v1.0 (9 patches, mandatory token, test package
+`org.ungoogled.android.apps.maps.testev`, installed with Shizuku).
+
+- App starts and finds the location; the "Auto elettrica v1.0" dialog works.
+- Battery 20 %, route Colico → Milano (93 km): **"-12% all'arrivo · Ricarica necessaria"**, "Parti con il 20%".
+- "Aggiungi ricarica": stop at *Plenitude On The Road Charging Station*, **1 h 37 min**, **30 % on arrival**.
+- The 15 warnings in the patch report are only log lines about the car projection filters.
+
+Android Auto in a real car is not yet tested with this build. Full procedure and numbers: [TEST_RESULTS.md](TEST_RESULTS.md).
 
 ## Build
 
@@ -100,9 +126,16 @@ Patch Morphe per Google Maps che aggiunge la navigazione «da auto elettrica» p
 2. Scarica l'APK originale di Maps 26.44.06.1006895251 universale e verifica la firma Google.
 3. In Morphe: **Impostazioni → Sorgenti → Aggiungi** e incolla
    `https://raw.githubusercontent.com/BatteryPlug/maps-ev-patches/main/patches-bundle.json`
-4. Scegli l'APK, attiva le patch **Maps EV** e compila l'opzione obbligatoria **token**: una stringa casuale di almeno 16 caratteri (lettere, numeri, `-` `_` `.`). Volutamente non c'è un valore predefinito; tienila privata.
+4. Scegli l'APK e attiva le patch **Maps EV**. Servono: **Avenger EV battery bridge** (con l'opzione obbligatoria **token**: stringa casuale di **almeno 16 caratteri**, lettere, numeri, `-` `_` `.`; volutamente senza valore predefinito, tienila privata), **Change package name**, **Add microG-RE support**, **Bypass Play Services checks**. Per l'uso in auto **"Always two-wheeler on Android Auto" deve restare SPENTA** (è spenta di default).
 5. Applica, installa, accedi con MicroG.
 6. Apri Maps. La batteria si scrive dalla schermata del percorso (menu ⋮ → **Auto elettrica**) o con pressione lunga sull'icona di Maps EV → **Batteria e ricariche**; lì scegli anche rete e trip planner. Su Android Auto tocca la riga della batteria nella scheda del percorso.
+
+### Provato
+
+13/12/2026, telefono Honor con Android 17 e microG-RE 7.6.0, Maps 26.44.06.1006895251 universale `nodpi` originale + Maps EV v1.0:
+batteria 20 %, Colico → Milano (93 km) "-12% all'arrivo · Ricarica necessaria"; con "Aggiungi ricarica" sosta alla
+Plenitude On The Road Charging Station, 1 h 37 min, 30 % all'arrivo. Dettagli: [TEST_RESULTS.md](TEST_RESULTS.md).
+Prova manuale da computer: `adb shell am broadcast -a it.jeep.avenger.EV_STATE -p <package> --es token <token> --ei battery_wh 10200 --ef soc_pct 20 --es source manual`.
 
 ### Limiti
 

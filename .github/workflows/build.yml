@@ -20,14 +20,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Read version
         id: ver
@@ -36,6 +36,19 @@ jobs:
           test -n "$VERSION" || { echo "version missing in gradle.properties"; exit 1; }
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Check existing release
+        id: rel
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # A published release is never overwritten: bump "version" in gradle.properties for a new one.
+          if gh release view "v${{ steps.ver.outputs.version }}" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release v${{ steps.ver.outputs.version }} already exists: build only, no upload."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Build .mpp
         env:
@@ -51,18 +64,15 @@ jobs:
           echo "MPP=$MPP" >> "$GITHUB_ENV"
 
       - name: Create release
+        if: steps.rel.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.ver.outputs.tag }}
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists: uploading asset again"
-            gh release upload "$TAG" "$MPP" --clobber
-          else
-            gh release create "$TAG" "$MPP" --title "Maps EV $TAG" --notes "Maps EV patches $TAG for Google Maps 26.44.06.1006895251."
-          fi
+          gh release create "$TAG" "$MPP" --title "Maps EV $TAG" --notes "Maps EV patches $TAG for Google Maps 26.44.06.1006895251."
 
       - name: Update patches-bundle.json
+        if: steps.rel.outputs.exists == 'false'
         env:
           TAG: ${{ steps.ver.outputs.tag }}
           REPO: ${{ github.repository }}
@@ -84,6 +94,7 @@ jobs:
           cat patches-bundle.json
 
       - name: Commit patches-bundle.json
+        if: steps.rel.outputs.exists == 'false'
         env:
           TAG: ${{ steps.ver.outputs.tag }}
         run: |
